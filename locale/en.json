@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "GitHub Copilot AI credits",
+    "description": "Shows your GitHub Copilot AI credit usage for the current billing cycle, matching the GitHub Copilot usage dashboard. Usage is read live with the GitHub Copilot OAuth credential already stored by DSH. Find it under Settings → Copilot AI credits."
+  }
+}

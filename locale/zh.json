@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "GitHub Copilot AI credits",
+    "description": "显示 GitHub Copilot 当前计费周期的 AI credits 用量，与 GitHub Copilot 用量页面保持一致。用量使用 DSH 中已保存的 GitHub Copilot OAuth 凭据实时读取。入口：“设置”→“Copilot AI credits”。"
+  }
+}

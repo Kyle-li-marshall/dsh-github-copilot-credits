@@ -1,0 +1,57 @@
+{
+  "name": "dsh-github-copilot-credits",
+  "version": "0.1.0",
+  "description": "Shows GitHub Copilot AI credit usage for the current billing cycle, matching the GitHub Copilot usage dashboard.",
+  "type": "module",
+  "author": "Kyle-li-marshall",
+  "homepage": "https://github.com/Kyle-li-marshall/dsh-github-copilot-credits#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kyle-li-marshall/dsh-github-copilot-credits.git"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "github-copilot",
+    "ai-credits",
+    "usage"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
+  "exports": {
+    ".": {
+      "default": "./index.js"
+    },
+    "./client": {
+      "default": "./client.js"
+    },
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "usage.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.zh.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}
