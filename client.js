@@ -3,7 +3,7 @@ window.__ModuleLoader__.load({
   factory: (require) => {
     const React = require("react");
     const h = React.createElement;
-    const { useCallback, useEffect, useRef, useState, useSyncExternalStore } = React;
+    const { useEffect, useSyncExternalStore } = React;
 
     const NS = "github-copilot-credits";
     const API = "/api/github-copilot-credits/usage";
@@ -145,7 +145,41 @@ window.__ModuleLoader__.load({
       return usage;
     }
 
+    const AUTO_REFRESH_MS = 60_000;
+
     let inflightRequest;
+    let usageState = { status: "loading", usage: null, error: null };
+    let usageRequestId = 0;
+    let lastAttemptAt = 0;
+    const usageListeners = new Set();
+
+    function getUsageSnapshot() {
+      return usageState;
+    }
+
+    function subscribeUsage(listener) {
+      usageListeners.add(listener);
+      return () => {
+        usageListeners.delete(listener);
+      };
+    }
+
+    function publishUsage(next) {
+      usageState = next;
+      for (const listener of usageListeners) listener();
+    }
+
+    function sameUsageValues(current, next) {
+      if (current === next) return true;
+      if (current === null || next === null) return false;
+      const keys = new Set([...Object.keys(current), ...Object.keys(next)]);
+      keys.delete("fetchedAt");
+      for (const key of keys) {
+        if (!Object.is(current[key], next[key])) return false;
+      }
+      return true;
+    }
+
     function requestUsage() {
       if (inflightRequest === undefined) {
         inflightRequest = performUsageRequest().finally(() => {
@@ -153,6 +187,58 @@ window.__ModuleLoader__.load({
         });
       }
       return inflightRequest;
+    }
+
+    function startUsageRequest({ silent = false } = {}) {
+      const quiet = silent && usageState.usage !== null;
+      const id = ++usageRequestId;
+      lastAttemptAt = Date.now();
+      if (!quiet) {
+        publishUsage({ status: "loading", usage: usageState.usage, error: null });
+      }
+      return requestUsage().then(
+        (nextUsage) => {
+          if (usageRequestId !== id) return;
+          const previous = usageState;
+          const unchanged = sameUsageValues(previous.usage, nextUsage);
+          if (unchanged && previous.status === "ready" && previous.error === null) return;
+          publishUsage({
+            status: "ready",
+            usage: unchanged ? previous.usage : nextUsage,
+            error: null
+          });
+        },
+        (cause) => {
+          if (usageRequestId !== id) return;
+          const previous = usageState;
+          const nextError = {
+            code: typeof cause?.code === "string" ? cause.code : "request_failed",
+            message: cause instanceof Error ? cause.message : String(cause)
+          };
+          if (
+            previous.status === "error" &&
+            previous.error?.code === nextError.code &&
+            previous.error?.message === nextError.message
+          ) {
+            return;
+          }
+          publishUsage({
+            status: "error",
+            usage: previous.usage,
+            error: nextError
+          });
+        }
+      );
+    }
+
+    function loadUsage() {
+      return startUsageRequest({ silent: false });
+    }
+
+    function refreshUsageIfStale(maxAgeMs = AUTO_REFRESH_MS) {
+      if (inflightRequest !== undefined) return inflightRequest;
+      if (lastAttemptAt !== 0 && Date.now() - lastAttemptAt < maxAgeMs) return undefined;
+      return startUsageRequest({ silent: usageState.usage !== null });
     }
 
     function clampPercent(value) {
@@ -472,41 +558,13 @@ window.__ModuleLoader__.load({
     }
 
     function useUsageResource() {
-      const [state, setState] = useState({ status: "loading", usage: null, error: null });
-      const requestId = useRef(0);
-
-      const load = useCallback(async () => {
-        const id = ++requestId.current;
-        setState((previous) => ({
-          status: "loading",
-          usage: previous.usage,
-          error: null
-        }));
-        try {
-          const nextUsage = await requestUsage();
-          if (requestId.current !== id) return;
-          setState({ status: "ready", usage: nextUsage, error: null });
-        } catch (cause) {
-          if (requestId.current !== id) return;
-          setState((previous) => ({
-            status: "error",
-            usage: previous.usage,
-            error: {
-              code: typeof cause?.code === "string" ? cause.code : "request_failed",
-              message: cause instanceof Error ? cause.message : String(cause)
-            }
-          }));
-        }
-      }, []);
+      const state = useSyncExternalStore(subscribeUsage, getUsageSnapshot, getUsageSnapshot);
 
       useEffect(() => {
-        void load();
-        return () => {
-          requestId.current += 1;
-        };
-      }, [load]);
+        void loadUsage();
+      }, []);
 
-      return { ...state, load };
+      return { ...state, load: loadUsage };
     }
 
     function sidebarUsageText(usage, locale) {
@@ -651,6 +709,24 @@ window.__ModuleLoader__.load({
         document.head.appendChild(style);
         return () => style.remove();
       }, "github-copilot-credits: sidebar styles");
+
+      ctx.effect(() => {
+        const refreshWhenVisible = () => {
+          if (document.visibilityState === "visible") {
+            void refreshUsageIfStale();
+          }
+        };
+        const timer = setInterval(refreshWhenVisible, AUTO_REFRESH_MS);
+        document.addEventListener("visibilitychange", refreshWhenVisible);
+        window.addEventListener("focus", refreshWhenVisible);
+        window.addEventListener("online", refreshWhenVisible);
+        return () => {
+          clearInterval(timer);
+          document.removeEventListener("visibilitychange", refreshWhenVisible);
+          window.removeEventListener("focus", refreshWhenVisible);
+          window.removeEventListener("online", refreshWhenVisible);
+        };
+      }, "github-copilot-credits: usage refresh");
 
       ctx.slots.inject("sidebar.footer.action", () => ctx.slots.register({
         name: "sidebar.footer.action",
