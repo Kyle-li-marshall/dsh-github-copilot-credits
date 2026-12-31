@@ -22,6 +22,7 @@ Use **Refresh** to ask GitHub for the latest values. The sidebar and Settings sh
 
 ## Notes
 
+- Supports DSH `^0.3.0-rc.2 || ^0.4.0-rc.2`. Version 0.1.2 fixes the stale compatibility declaration that blocked loading after upgrading to DSH 0.4.0-rc.2; no version exemption is needed.
 - Requires a signed-in GitHub Copilot provider (`llm-pi-ai/github-copilot`) or `GITHUB_COPILOT_OAUTH_TOKEN`.
 - Only the normalized usage numbers leave the Host plugin: credits used, entitlement, remaining, reset date, and plan metadata. Credentials and account identity are not exposed.
 - The plugin has no configuration. The sidebar row and the Settings page read the same shared, automatically refreshed usage state; the last good values stay visible if a refresh fails.

@@ -1,6 +1,6 @@
 {
   "name": "dsh-github-copilot-credits",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Shows GitHub Copilot AI credit usage for the current billing cycle, matching the GitHub Copilot usage dashboard.",
   "type": "module",
   "author": "Kyle-li-marshall",
@@ -17,7 +17,10 @@
     "usage"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.2"
+    "dsh": "^0.3.0-rc.2 || ^0.4.0-rc.2"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
   },
   "exports": {
     ".": {
